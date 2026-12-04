@@ -4,15 +4,53 @@
 #include <time.h>
 #include <locale.h>
 
-// Узел для списка смежности (Задание 1.3*)
+/* --- СТРУКТУРА ДЛЯ СПИСКА СМЕЖНОСТИ --- */
 typedef struct Node {
     int vertex;
     struct Node* next;
 } Node;
 
+/* --- САМОДЕЛЬНЫЙ СТЕК НА ОДНОСВЯЗНОМ СПИСКЕ (КАК В ЛАБЕ №3) --- */
+struct stack_node {
+    int inf;                    // номер вершины
+    struct stack_node* next;    // ссылка на следующий элемент
+};
+
+struct stack_node* stack_head = NULL;
+
+// Добавление в вершину стека (Push)
+void stack_push(int v) {
+    struct stack_node* p = (struct stack_node*)malloc(sizeof(struct stack_node));
+    if (p == NULL) {
+        printf("Ошибка при распределении памяти\n");
+        exit(1);
+    }
+    p->inf = v;
+    p->next = stack_head;
+    stack_head = p;
+}
+
+// Извлечение из вершины стека (Pop)
+int stack_pop(void) {
+    if (stack_head == NULL) {
+        return -1;
+    }
+    struct stack_node* temp = stack_head;
+    int v = temp->inf;
+    stack_head = stack_head->next;
+    free(temp);
+    return v;
+}
+
+/* --- ФУНКЦИИ ДЛЯ РАБОТЫ С ГРАФОМ --- */
+
 // Добавление вершины в начало списка смежности
 Node* addNode(Node* head, int v) {
     Node* newNode = (Node*)malloc(sizeof(Node));
+    if (newNode == NULL) {
+        printf("Ошибка при распределении памяти\n");
+        exit(1);
+    }
     newNode->vertex = v;
     newNode->next = head;
     return newNode;
@@ -21,7 +59,7 @@ Node* addNode(Node* head, int v) {
 // Задание 1.2: Рекурсивный обход в глубину (матрица смежности)
 void DFS_matrix(int v, int** G, int* NUM, int n) {
     NUM[v] = 1;
-    printf("%d ", v + 1); // Выводим с нумерацией от 1
+    printf("%d ", v + 1);
 
     for (int i = 0; i < n; i++) {
         if (G[v][i] == 1 && NUM[i] == 0) {
@@ -47,13 +85,10 @@ void DFS_list(int v, Node** adjList, int* NUM) {
 
 // Задание 2*: Нерекурсивный обход в глубину (матрица смежности, через стек)
 void DFS_matrix_iterative(int startV, int** G, int* NUM, int n) {
-    int* stack = (int*)malloc(n * n * sizeof(int));
-    int top = -1;
+    stack_push(startV);
 
-    stack[++top] = startV;
-
-    while (top >= 0) {
-        int v = stack[top--];
+    while (stack_head != NULL) {
+        int v = stack_pop();
 
         if (NUM[v] == 0) {
             NUM[v] = 1;
@@ -63,16 +98,51 @@ void DFS_matrix_iterative(int startV, int** G, int* NUM, int n) {
             // чтобы сначала извлекались вершины с меньшими номерами
             for (int i = n - 1; i >= 0; i--) {
                 if (G[v][i] == 1 && NUM[i] == 0) {
-                    stack[++top] = i;
+                    stack_push(i);
                 }
             }
         }
     }
-
-    free(stack);
 }
 
-// Вспомогательная функция для обнуления массива посещённых вершин
+// Нерекурсивный обход в глубину (списки смежности, через стек)
+void DFS_list_iterative(int startV, Node** adjList, int* NUM, int n) {
+    int* tempArr = (int*)malloc(n * sizeof(int));
+    if (tempArr == NULL) {
+        printf("Ошибка при распределении памяти\n");
+        exit(1);
+    }
+
+    stack_push(startV);
+
+    while (stack_head != NULL) {
+        int v = stack_pop();
+
+        if (NUM[v] == 0) {
+            NUM[v] = 1;
+            printf("%d ", v + 1);
+
+            // Собираем непосещённых соседей из списка смежности
+            int count = 0;
+            Node* curr = adjList[v];
+            while (curr != NULL) {
+                if (NUM[curr->vertex] == 0) {
+                    tempArr[count++] = curr->vertex;
+                }
+                curr = curr->next;
+            }
+
+            // Кладём в стек в обратном порядке для совпадения с рекурсивным обходом
+            for (int i = count - 1; i >= 0; i--) {
+                stack_push(tempArr[i]);
+            }
+        }
+    }
+
+    free(tempArr);
+}
+
+// Обнуление массива посещённых вершин
 void resetVisited(int* NUM, int n) {
     for (int i = 0; i < n; i++) {
         NUM[i] = 0;
@@ -119,11 +189,10 @@ int main() {
         printf("\n");
     }
 
-    // --- Построение списков смежности из матрицы G (для Задания 1.3*) ---
+    // --- Построение списков смежности из матрицы G ---
     Node** adjList = (Node**)malloc(n * sizeof(Node*));
     for (int i = 0; i < n; i++) {
         adjList[i] = NULL;
-        // Идём с конца, чтобы при добавлении в начало вершины шли по возрастанию
         for (int j = n - 1; j >= 0; j--) {
             if (G[i][j] == 1) {
                 adjList[i] = addNode(adjList[i], j);
@@ -146,9 +215,8 @@ int main() {
 
     // --- Задание 1.2: Рекурсивный DFS по матрице ---
     resetVisited(NUM, n);
-    printf("\nОбход в глубину (матрица, рекурсия): ");
+    printf("\nОбход в глубину (матрица, рекурсия):       ");
     DFS_matrix(start, G, NUM, n);
-    // Допроходим остальные вершины, если граф оказался несвязным
     for (int i = 0; i < n; i++) {
         if (NUM[i] == 0) {
             DFS_matrix(i, G, NUM, n);
@@ -158,7 +226,7 @@ int main() {
 
     // --- Задание 1.3*: Рекурсивный DFS по спискам смежности ---
     resetVisited(NUM, n);
-    printf("Обход в глубину (списки смежности, рекурсия): ");
+    printf("Обход в глубину (списки, рекурсия):        ");
     DFS_list(start, adjList, NUM);
     for (int i = 0; i < n; i++) {
         if (NUM[i] == 0) {
@@ -169,11 +237,22 @@ int main() {
 
     // --- Задание 2*: Нерекурсивный DFS по матрице ---
     resetVisited(NUM, n);
-    printf("Обход в глубину (матрица, без рекурсии): ");
+    printf("Обход в глубину (матрица, без рекурсии):   ");
     DFS_matrix_iterative(start, G, NUM, n);
     for (int i = 0; i < n; i++) {
         if (NUM[i] == 0) {
             DFS_matrix_iterative(i, G, NUM, n);
+        }
+    }
+    printf("\n");
+
+    // --- Нерекурсивный DFS по спискам смежности ---
+    resetVisited(NUM, n);
+    printf("Обход в глубину (списки, без рекурсии):    ");
+    DFS_list_iterative(start, adjList, NUM, n);
+    for (int i = 0; i < n; i++) {
+        if (NUM[i] == 0) {
+            DFS_list_iterative(i, adjList, NUM, n);
         }
     }
     printf("\n");

@@ -21,8 +21,8 @@
   <PropertyGroup Label="Globals">
     <VCProjectVersion>17.0</VCProjectVersion>
     <Keyword>Win32Proj</Keyword>
-    <ProjectGuid>{4bc4939a-0897-4d32-ad63-69895a3a3ffc}</ProjectGuid>
-    <RootNamespace>logik7</RootNamespace>
+    <ProjectGuid>{e2884cfe-5d77-43f2-b3a8-492d8b7fb84c}</ProjectGuid>
+    <RootNamespace>logik7rework</RootNamespace>
     <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
@@ -123,7 +123,7 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClCompile Include="logik 7.cpp" />
+    <ClCompile Include="logik 7 rework.cpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
